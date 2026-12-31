@@ -1,0 +1,38 @@
+{
+  "name": "chirp-chirp-post-office",
+  "version": "0.1.0",
+  "description": "啾啾邮局 - 基于邮件的端到端加密笔记分享插件",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "keywords": [
+    "obsidian",
+    "plugin",
+    "email",
+    "encryption",
+    "pgp",
+    "note-sharing"
+  ],
+  "author": "PITI",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.19.8",
+    "obsidian": "latest",
+    "tslib": "^2.6.2",
+    "typescript": "^5.3.2"
+  },
+  "dependencies": {
+    "imap-simple": "^5.1.0",
+    "mailparser": "^3.7.5",
+    "nodemailer": "^6.9.7",
+    "openpgp": "^5.11.0",
+    "poplib": "^0.1.7"
+  }
+}

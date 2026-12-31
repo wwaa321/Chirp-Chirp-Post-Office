@@ -1,0 +1,42 @@
+# 依赖（package-lock.json 保留提交，供 CI 可复现构建）
+node_modules
+
+# 构建产物
+main.js
+*.js.map
+
+# Obsidian 本地数据
+data.json
+
+# OAuth 配置（包含敏感信息）
+oauth-config.ts
+
+# 日志与本地测试脚本
+*.log
+/*.bat
+
+# IDE
+.vscode
+.idea
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 本仓库仅包含 Obsidian 主插件源码，其余本地目录不提交
+/browser-extension/
+/proxy-server/
+/design/
+/.kiro/
+/.screenshots/
+
+# 本地开发笔记与设计文档
+/FEASIBILITY_TEST.md
+/FINAL_SUMMARY.md
+/NETEASE_POP3_SOLUTION.md
+/NOTIFICATION_FIX.md
+/OUTLOOK_APP_PASSWORD_ISSUE.md
+/TECHNICAL_LIMITATIONS.md
+/TRAY_APP_DETAILED_SPEC.md
+/TRAY_APP_LIGHTWEIGHT_ALTERNATIVES.md
+/啾啾邮局obsidian插件设计说明.md
