@@ -2,18 +2,29 @@ name: Build and Release Plugin
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: '是否创建 GitHub Release（需先同步 manifest.json 与 versions.json 的版本号）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -24,6 +35,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify version metadata
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const manifest = require('./manifest.json');
+          const versions = require('./versions.json');
+          if (!manifest.version) {
+            console.error('manifest.json 缺少 version 字段');
+            process.exit(1);
+          }
+          if (!versions[manifest.version]) {
+            console.error(`versions.json 缺少 ${manifest.version} 的 minAppVersion 映射`);
+            process.exit(1);
+          }
+          console.log(`版本校验通过: ${manifest.version} -> minAppVersion ${versions[manifest.version]}`);
+          NODE
+
       - name: Build plugin
         run: npm run build
 
@@ -33,9 +61,55 @@ jobs:
           test -f manifest.json
           test -f styles.css
 
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chirp-chirp-post-office-dist
+          path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Resolve release tag
+        id: release_tag
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true) }}
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="v$(node -p "require('./manifest.json').version")"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+
+          MANIFEST_TAG="v$(node -p "require('./manifest.json').version")"
+          if [ "$TAG" != "$MANIFEST_TAG" ]; then
+            echo "标签 $TAG 与 manifest.json 版本 $MANIFEST_TAG 不一致，请先同步版本号。" >&2
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check release tag
+        if: ${{ steps.release_tag.outputs.tag != '' }}
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            TAG_COMMIT=$(git rev-list -n 1 "$RELEASE_TAG")
+            if [ "$TAG_COMMIT" != "$GITHUB_SHA" ]; then
+              echo "标签 $RELEASE_TAG 已存在且指向其他提交（$TAG_COMMIT），不会覆盖旧标签。" >&2
+              echo "请提升 manifest.json / versions.json 中的版本号后重新运行工作流。" >&2
+              exit 1
+            fi
+          fi
+
       - name: Create GitHub Release
+        if: ${{ steps.release_tag.outputs.tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: ${{ steps.release_tag.outputs.tag }}
           files: |
             main.js
             manifest.json

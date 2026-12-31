@@ -1,6 +1,6 @@
 {
   "name": "chirp-chirp-post-office",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "啾啾邮局 - 基于邮件的端到端加密笔记分享插件",
   "main": "main.js",
   "scripts": {
